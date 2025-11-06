@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>OpsARC — K8s + vSphere Incident Copilot</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 2rem auto; max-width: 860px; }
+    .card { border: 1px solid #ddd; border-radius: 14px; padding: 1rem 1.25rem; margin: 1rem 0; }
+    .muted { color: #666; }
+    code { background: #f6f6f6; padding: 2px 6px; border-radius: 6px; }
+    button { border-radius: 12px; padding: 0.6rem 1rem; border: 1px solid #999; cursor: pointer; }
+    input[type=text] { width: 100%; padding: 0.7rem; border-radius: 10px; border: 1px solid #bbb; }
+    ol { padding-left: 1.2rem; }
+  </style>
+</head>
+<body>
+  <h1>OpsARC — K8s + vSphere Incident Copilot</h1>
+  <p class="muted">Ask in plain English. The app will rank runbooks and propose an Action Plan.</p>
+  <div class="card">
+    <input id="q" type="text" placeholder="e.g., vCenter disk almost full on /storage/archive" />
+    <div style="margin-top: 0.75rem;">
+      <button onclick="ask()">Ask</button>
+      <button onclick="reloadIndex()" title="Reload runbooks from disk">Reload</button>
+    </div>
+  </div>
+  <div id="results"></div>
+
+  <script>
+    async function ask() {
+      const q = document.getElementById('q').value;
+      const r = await fetch('/ask', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({query:q, k:3}) });
+      const data = await r.json();
+      const out = document.getElementById('results');
+      out.innerHTML = '';
+      data.results.forEach((res, i) => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `<h3>Match #${i+1} — <code>${res.path}</code> <span class="muted">(score ${res.score})</span></h3>`+
+          `<h4>Action Plan</h4>`+
+          `<ol>${res.top_plan.map(s => `<li>${s}</li>`).join('')}</ol>`;
+        out.appendChild(div);
+      })
+    }
+    async function reloadIndex(){
+      const r = await fetch('/reload');
+      const d = await r.json();
+      alert('Loaded '+d.loaded+' runbooks.');
+    }
+  </script>
+</body>
+</html>
